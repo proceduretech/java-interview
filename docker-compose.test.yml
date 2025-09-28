@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: demo-tests
+    volumes:
+      # Mount source code for development
+      - ./src:/app/src:ro
+      # Mount test reports output
+      - ./target:/app/target
+    environment:
+      # Test-specific environment variables
+      - SPRING_PROFILES_ACTIVE=test
+      - SPRING_DATASOURCE_URL=jdbc:h2:mem:testdb
+      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=create-drop
+    networks:
+      - test-network
+
+  # Optional: Run tests with coverage
+  test-with-coverage:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: base
+    container_name: demo-test-coverage
+    command: mvn clean test jacoco:report
+    volumes:
+      - ./src:/app/src:ro
+      - ./target:/app/target
+    environment:
+      - SPRING_PROFILES_ACTIVE=test
+      - SPRING_DATASOURCE_URL=jdbc:h2:mem:testdb
+      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=create-drop
+    networks:
+      - test-network
+
+networks:
+  test-network:
+    driver: bridge
